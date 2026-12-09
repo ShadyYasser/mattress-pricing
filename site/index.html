@@ -120,11 +120,11 @@ const CATS={fabric:"قماش",felt:"لباد",sponge:"إسفنج",rebond:"ريب
 const CAT_DEFAULT={fabric:["cover","sheet"],felt:["perWidth","sheet"],sponge:["face","block"],rebond:["face","block"],chassis:["face","sheet"],glue:["fixed","sheet"],tape:["perWidth","sheet"],packaging:["perWidth","sheet"],accessories:["fixed","sheet"],labor:["fixed","sheet"],other:["fixed","sheet"]};
 const METHODS={face:"وش واحد (العرض × الطول)",twoFaces:"وشين (فوق وتحت)",sides:"الجوانب بس (المحيط × الارتفاع)",cover:"فوق + تحت + جوانب (القماش)",perWidth:"حسب عرض المرتبة",fixed:"سعر ثابت للمرتبة"};
 const AREA={face:1,twoFaces:1,sides:1,cover:1};
-const TYPES={spring:"مرتبة سوست",semi:"مرتبة نصف طبي",medical:"مرتبة طبي",premium:"طبي بريميوم (ميموري فوم)",hotel:"هارد (فنادق وسواقين)"};
+const TYPES={spring:"مرتبة سوست",semi:"مرتبة نصف طبي",medical:"مرتبة طبي",pillowSemi:"بلوتوب نصف طبي",pillowMed:"بلوتوب طبي",premium:"طبي بريميوم (ميموري فوم)",hotel:"هارد (فنادق وسواقين)"};
 const TYPE_ORDER=Object.keys(TYPES);
 const OWNER_VIEWS={tables:"الجداول",mattresses:"المراتب",items:"المكونات",traders:"التجار",shop:"المتجر",setup:"الإعدادات",users:"المستخدمين",backup:"نسخة احتياطية"};
 // Shopify link: SKU = EMB-{prefix}-{width}-{height}
-const SKU_PREFIX={spring:"SPR",semi:"SEMI",medical:"MED",premium:"PREM",hotel:"HARD"};
+const SKU_PREFIX={spring:"SPR",semi:"SEMI",medical:"MED",pillowSemi:"PTSEMI",pillowMed:"PTMED",premium:"PREM",hotel:"HARD"};
 // Trader materials sold in the store's "مستلزمات التجار" collection (seeded from the store's current prices).
 const TRADERS_SEED=[
   {id:"t_tape",name:"شريط حرف للمراتب (تيب)",unit:"رول",cost:0,margin:20,price:250,handle:"mattress-edge-tape"},
