@@ -1,5 +1,6 @@
 // Pushes prices from the pricing site to the Shopify store (owner only).
-// Mattress variants are matched by SKU EMB-{prefix}-{width}-{height}; trader materials by product handle.
+// Mattress variants are matched by SKU EMB-{prefix}-{width}-{height}; accessories (pillows) by their own SKU;
+// trader materials by product handle.
 // Secrets (Supabase → Edge Functions → Secrets): SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET
 // (Dev Dashboard app installed on the store, scopes read_products + write_products).
 // Optional: SHOPIFY_SHOP (default r8d1p5-nu), SHOPIFY_ADMIN_TOKEN (legacy admin-created app token).
@@ -20,13 +21,14 @@ const json = (body: unknown, status = 200) =>
 
 type Mattress = { name: string; prefix: string; height: number; widths: number[]; mine: number[]; offer: number[] | null };
 type Trader = { name: string; handle: string; price: number };
+type Accessory = { name: string; sku: string; price: number };
 type Want = { price: number; compare?: number | null; label: string };
 
 let cachedToken: { token: string; exp: number } | null = null;
 async function shopToken(): Promise<string | null> {
-  const legacy = Deno.env.get("SHOPIFY_ADMIN_TOKEN");
+  const legacy = Deno.env.get("SHOPIFY_ADMIN_TOKEN")?.trim();
   if (legacy) return legacy;
-  const id = Deno.env.get("SHOPIFY_CLIENT_ID"), secret = Deno.env.get("SHOPIFY_CLIENT_SECRET");
+  const id = Deno.env.get("SHOPIFY_CLIENT_ID")?.trim(), secret = Deno.env.get("SHOPIFY_CLIENT_SECRET")?.trim();
   if (!id || !secret) return null;
   if (cachedToken && cachedToken.exp > Date.now() + 60_000) return cachedToken.token;
   const r = await fetch(`https://${SHOP}.myshopify.com/admin/oauth/access_token`, {
@@ -34,7 +36,10 @@ async function shopToken(): Promise<string | null> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "client_credentials", client_id: id, client_secret: secret }),
   });
-  if (!r.ok) throw new Error(`token_failed (${r.status}) ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) {
+    const txt = (await r.text()).replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    throw new Error(`token_failed (${r.status}) ${txt.slice(0, 300)}`);
+  }
   const j = await r.json();
   cachedToken = { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
   return cachedToken.token;
@@ -84,7 +89,7 @@ Deno.serve(async (req) => {
   const { data: role } = await sb.rpc("my_role");
   if (role !== "owner") return json({ error: "not_owner" }, 403);
 
-  let body: { action?: string; mattresses?: Mattress[]; traders?: Trader[]; compareAt?: boolean };
+  let body: { action?: string; mattresses?: Mattress[]; traders?: Trader[]; accessories?: Accessory[]; compareAt?: boolean };
   try { body = await req.json(); } catch { return json({ error: "bad_request" }, 400); }
   const action = body.action === "push" ? "push" : "preview";
 
@@ -104,6 +109,11 @@ Deno.serve(async (req) => {
         if (body.compareAt) want.compare = m.offer && m.offer[i] > m.mine[i] ? m.offer[i] : null;
         bySku.set(sku, want);
       });
+    }
+    for (const a of body.accessories || []) {
+      if (!a.sku) continue;
+      if (bySku.has(a.sku)) dupSku.push(`${a.sku} (${a.name})`);
+      bySku.set(a.sku, { price: a.price, label: a.name });
     }
     const byHandle = new Map<string, Trader>();
     for (const t of body.traders || []) if (t.handle) byHandle.set(t.handle, t);
